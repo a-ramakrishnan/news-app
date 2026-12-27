@@ -368,7 +368,7 @@ const about = () => [h('article', { class: 'inner prose' }, h('h1', null, 'About
   h('h2', null, 'For educational use only'),
   h('p', null, 'This is a personal, non-commercial project, made to learn about web design, news aggregation and data visualisation. It is not a news service, earns no money and carries no advertising.'),
   h('ul', null, ['Headlines, summaries, photos and names belong to their publishers. Only short excerpts from public feeds are shown, and every story links to the original.', 'Halftone is not affiliated with, or endorsed by, any outlet or company that appears in it.', 'Stories are collected, grouped, ranked and tagged automatically. Mistakes happen, so check the original article before relying on anything here.', 'Nothing here is financial, medical, legal or other professional advice.'].map(t => h('li', null, t))),
-  h('p', null, 'If you are a publisher and want a feed removed, open an issue on ', h('a', { href: 'https://github.com/a-ramakrishnan/news-app/issues', target: '_blank', rel: 'noopener' }, 'the project page'), '.'),
+  h('p', null, 'If you are a publisher and want a feed removed, open an issue on ', h('a', { href: `${REPO}/issues`, target: '_blank', rel: 'noopener' }, 'the project page'), '.'),
   h('h2', null, 'Your privacy'), h('p', null, 'There are no accounts, cookies or analytics. Saved stories, reading history and settings stay in this browser. Photos load from publishers’ servers, which can see that request as with any web page.'),
   h('h2', null, 'Sources'), h('p', null, Object.entries(data.sources).filter(([id]) => id !== 'topics').map(([, n]) => n).join(', '), ', and topic searches through Google News.'))];
 
@@ -512,11 +512,33 @@ function openSettings() {
         store.hidden = e.target.checked ? store.hidden.filter(x => x !== id) : [...store.hidden, id]; persist(); render(false);
       } }));
     })),
+    h('button', { class: 'line', id: 'add-source', onclick: openAddSource }, 'Add a source'),
     h('fieldset', null, h('legend', null, 'Keyboard'), h('dl', null, [['/', 'Search'], ['c', 'Catch up'], ['1–4', 'Switch interface'], ['j  k', 'Next, previous story'], ['s', 'Save the focused story'], ['Esc', 'Close']].map(([k, v]) => h('div', null, h('dt', null, h('kbd', null, k)), h('dd', null, v))))),
     h('a', { class: 'line', href: '#/about', 'data-close': true }, 'About and disclaimer'),
     h('button', { class: 'line', onclick: () => { read.clear(); store.read = []; persist(); render(false); toast('Reading history cleared'); } }, 'Clear reading history')));
   open($('#settings'));
 }
+/* ---------- add a source: the check needs GitHub, since browsers can't read other sites' feeds ---------- */
+const REPO = 'https://github.com/a-ramakrishnan/news-app';
+function openAddSource() {
+  const name = h('input', { id: 'src-name', type: 'text', maxlength: 40, autocomplete: 'off', placeholder: 'The Hindu' }), address = h('input', { id: 'src-address', type: 'url', inputmode: 'url', autocomplete: 'off', autocapitalize: 'none', placeholder: 'https://www.example.com' });
+  const pick = h('select', { id: 'src-category' }, h('option', null, 'Choose for me'), data.sections.map(s => h('option', null, s.name))), problem = h('p', { class: 'problem', role: 'alert' });
+  const go = () => {
+    let url; try { url = new URL(/^[a-z]+:/i.test(address.value.trim()) ? address.value.trim() : `https://${address.value.trim()}`); } catch { url = null; }
+    const bad = !name.value.trim() ? [name, 'Give the source a name.'] : !url || !/^https?:$/.test(url.protocol) || !url.hostname.includes('.') ? [address, 'Enter the source’s web address, such as https://www.example.com.'] : null;
+    problem.textContent = bad ? bad[1] : ''; if (bad) return bad[0].focus();
+    const title = name.value.trim(), body = `### Name\n\n${title}\n\n### Address\n\n${url.href}\n\n### Category\n\n${pick.value}\n`;
+    window.open(`${REPO}/issues/new?${new URLSearchParams({ title: `Add source: ${title}`, body })}`, '_blank', 'noopener');
+  };
+  for (const i of [name, address]) { i.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); i.addEventListener('input', () => { problem.textContent = ''; }); }
+  $('#settings').replaceChildren(h('header', null, h('h2', null, 'Add a source'), closeButton()), h('div', { class: 'body addsource' },
+    h('label', null, 'Name', name), h('label', null, 'Website or feed address', address), h('label', null, 'Category', pick), problem,
+    h('button', { class: 'solid', id: 'src-go', onclick: go }, 'Check and add on GitHub'),
+    h('ol', null, ['GitHub opens with your request filled in. Choose Create to send it.', 'It finds the site’s feed, and checks that it opens, has recent articles and fits a category.', 'The result appears as a reply within a minute or so. If it passes, the source is on the site about two minutes later. If not, the reply says why.'].map(t => h('li', null, t))),
+    h('p', { class: 'fine' }, 'You need to be signed in to GitHub as the owner of this site.')));
+  open($('#settings')); name.focus();
+}
+
 function applyPrefs() {
   const d = document.documentElement.dataset, { theme, size } = store.prefs;
   if (theme && theme !== 'auto') d.theme = theme; else delete d.theme;

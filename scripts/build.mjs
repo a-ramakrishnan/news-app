@@ -1,5 +1,6 @@
 // Builds dist/: the static site plus data/news.json.
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { get } from './fetch.mjs';
 import { parseFeed } from './parse.mjs';
 import { buildEdition } from './edition.mjs';
 
@@ -7,16 +8,6 @@ const root = new URL('../', import.meta.url), dist = new URL('dist/', root);
 const config = JSON.parse(await readFile(new URL('feeds.json', root), 'utf8'));
 // A feed can be a search instead of a URL: Google News serves any search as RSS.
 for (const f of config.feeds) if (f.search) f.url = `https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=${encodeURIComponent(f.search)}`;
-
-async function get(url, tries = 2) {
-  for (let i = 1; ; i++) {
-    try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; HalftoneReader/1.0; RSS)', accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*' } });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return await r.text();
-    } catch (e) { if (i >= tries) throw e; await new Promise(r => setTimeout(r, 1500)); }
-  }
-}
 
 async function collect() {
   // The edition already online fills in for any feed that is down right now.

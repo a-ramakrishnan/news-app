@@ -1,0 +1,71 @@
+name: Add a source
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+  workflow_dispatch:
+    inputs:
+      name: { description: Name, required: true }
+      address: { description: Website or feed address, required: true }
+      category: { description: 'Category, or "Choose for me"', default: Choose for me }
+      check_only: { description: Only check. Don't add it, type: boolean, default: true }
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: add-source
+  cancel-in-progress: false
+
+jobs:
+  add:
+    # Anyone can open an issue on a public repository, so only the owner's requests run.
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.issue.title, 'Add source') && github.event.issue.user.login == github.repository_owner && github.actor == github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check the source
+        id: check
+        run: node scripts/add-source.mjs
+        env:
+          # Passed as data, never pasted into the script.
+          REQUEST_BODY: ${{ github.event.issue.body }}
+          NAME: ${{ inputs.name }}
+          ADDRESS: ${{ inputs.address }}
+          CATEGORY: ${{ inputs.category }}
+          CHECK_ONLY: ${{ inputs.check_only }}
+          REPORT_FILE: ${{ runner.temp }}/report.md
+      - name: Add it to feeds.json
+        if: steps.check.outputs.added == 'true'
+        run: |
+          npm test
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Add a news source" feeds.json
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run publish.yml --ref main
+      - name: Reply with the result
+        if: github.event_name == 'issues'
+        run: |
+          gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/report.md"
+          if [ "$ADDED" = true ]; then gh issue close "$ISSUE"; fi
+        env:
+          ADDED: ${{ steps.check.outputs.added }}
+      - name: Say if something broke
+        if: failure() && github.event_name == 'issues'
+        run: gh issue comment "$ISSUE" --body "The check itself failed, so this may not have been added. Details are in the [run log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})."

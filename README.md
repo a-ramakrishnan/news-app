@@ -25,6 +25,12 @@ Settings has light and dark mode, six fonts (Inter by default) and three text si
 
 On a phone, use "Add to Home Screen" to install it as an app.
 
+## Add a source
+
+In the app, open **Settings > Add a source**, enter a name, a web address and a category, then send the request GitHub shows you. A workflow finds the site's feed and checks that it opens, has recent articles and fits a category. If it passes, the source is added and the site republishes. If not, the reply says what is wrong; edit the request to try again. Only the repository owner's requests run.
+
+To check without adding anything: **Actions > Add a source > Run workflow**.
+
 ## Change the news
 
 Edit `feeds.json`. Each feed has a source, a section and either an RSS or Atom `url` or a `search`, which follows a topic or company across all publishers through Google News. `drop` is an optional pattern for headlines to skip. A section can set `maxAgeHours` to keep slower news for longer. Pushing the change republishes the site. The Publish log lists every feed with its article count, or the reason it failed.

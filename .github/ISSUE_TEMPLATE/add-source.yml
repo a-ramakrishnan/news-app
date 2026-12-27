@@ -1,0 +1,18 @@
+name: Add a news source
+description: Checks that the source has a working feed, then adds it to the site.
+title: 'Add source: '
+body:
+  - type: input
+    id: name
+    attributes: { label: Name, placeholder: The Hindu }
+    validations: { required: true }
+  - type: input
+    id: address
+    attributes: { label: Address, description: The website or its RSS feed, placeholder: https://www.example.com }
+    validations: { required: true }
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options: [Choose for me, World, Business, Biosolutions, Shared services, Technology, Science, Climate, Health, Culture, Sport]
+    validations: { required: true }
