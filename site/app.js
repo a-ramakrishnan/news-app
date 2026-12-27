@@ -1,5 +1,8 @@
 import { art } from './art.js';
 import { mindmap, BRANCH } from './map.js';
+import { topics, places, treemap } from './tags.js';
+import { LAND } from './geo.js';
+import { Player, canSpeak } from './player.js';
 
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -23,7 +26,7 @@ const safe = url => /^https?:\/\//i.test(url) ? url : '#/';
 
 /* ---------- state, kept in this browser only ---------- */
 const KEY = 'halftone';
-const store = { prefs: { theme: 'auto', size: '' }, hidden: [], read: [], saved: [], visit: 0 };
+const store = { prefs: { theme: 'auto', size: '', font: '', view: 'page' }, hidden: [], read: [], saved: [], visit: 0 };
 try { Object.assign(store, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* private mode or damaged data */ }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* not persisted; still works this session */ } };
 const read = new Set(store.read);
@@ -114,11 +117,24 @@ function card(s, { kind = '', pic = false, summary = false, level = 'h3', eager 
 // In a grid only real photos get a picture; the rest run as text, as a paper would set them.
 const gridCard = s => { const pic = s.items.some(a => a.image); return card(s, { kind: pic ? '' : 'plain', pic, summary: true }); };
 
+/* ---------- the four interfaces ---------- */
+const VIEWS = [['page', 'Standard'], ['map', 'Mindmap'], ['tags', 'Tag map'], ['play', 'Player']];
+const view = () => VIEWS.some(([v]) => v === store.prefs.view) ? store.prefs.view : 'page';
+function setView(v) {
+  store.prefs.view = v; persist(); focus = null;
+  const { page } = route();
+  // Sections and saved stories open in both the standard and player interfaces; the maps show everything.
+  if (page === 'front' || (v === 'play' && page !== 'about')) render(); else location.hash = '#/';
+}
+document.querySelectorAll('#views button').forEach(b => { b.onclick = () => setView(b.value); });
+const mins = n => Math.max(1, Math.round(n));
+
 /* ---------- pages ---------- */
 function route() {
   const [page, arg] = location.hash.replace(/^#\/?/, '').split('/');
   if (page === 'section' && data?.sections.some(s => s.id === arg)) return { page, arg };
-  return { page: page === 'saved' ? 'saved' : 'front' };
+  if (page === 'list' && LISTS[arg]) return { page, arg };
+  return { page: page === 'saved' || page === 'about' ? page : 'front' };
 }
 
 function catchupBand() {
@@ -141,7 +157,7 @@ function front() {
   const fresh = stories.filter(isNew).length;
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   return [
-    h('div', { class: 'inner dateline' }, h('h1', null, today), h('p', null, 'Updated ', when(data.generatedAt), fresh > 0 && `, ${fresh} new since your last visit`), viewSwitch()),
+    h('div', { class: 'inner dateline' }, h('h1', null, today), h('p', null, 'Updated ', when(data.generatedAt), fresh > 0 && `, ${fresh} new since your last visit`)),
     h('section', { class: 'inner hero', 'aria-label': 'Top stories' },
       card(main, { kind: 'lead', pic: true, summary: true, level: 'h2', eager: true }),
       h('div', { class: 'rail' }, side.map((s, i) => card(s, { summary: i === 0 })))),
@@ -174,13 +190,11 @@ function thumb(s, colour) {
   img.addEventListener('error', () => img.replaceWith(avatar(s, lead(s), colour)), { once: true });
   return img;
 }
-const viewSwitch = () => h('div', { class: 'segments views' }, [['map', 'Mindmap'], ['page', 'Front page']].map(([v, name]) => h('label', null,
-  h('input', { type: 'radio', name: 'view', value: v, checked: (store.prefs.view ?? 'map') === v, onchange: () => { store.prefs.view = v; persist(); render(); $(`.views [value=${v}]`)?.focus(); } }), h('span', null, name))));
 function mapPage() {
   const n = catchupList().filter(s => !isRead(s)).length, now = new Date(), fresh = stories.filter(isNew).length;
   return h('section', { class: 'mapwrap' }, h('div', { class: 'mapbar' }, h('p', null, 'Updated ', when(data.generatedAt), fresh > 0 && `, ${fresh} new since your last visit`),
-      focus && h('a', { class: 'line', href: `#/section/${focus}` }, `All ${stories.filter(s => s.section === focus).length} in ${sectionName(focus)}`), viewSwitch()),
-    mindmap({ h, sections: data.sections, stories, badge: thumb, isRead, openStory: openCoverage, focus,
+      focus && h('a', { class: 'line', href: `#/section/${focus}` }, `All ${stories.filter(s => s.section === focus).length} in ${sectionName(focus)}`)),
+    mindmap({ h, sections: data.sections, stories, badge: thumb, isRead, openStory: openCoverage, focus, narrow: phone.matches,
       onFocus: id => { const from = document.activeElement?.dataset.section; focus = id; render(false); if (from) $(`.branch[data-section=${from}]`)?.focus({ preventScroll: true }); },
       centre: h('button', { onclick: openCatchup }, h('h1', null, now.toLocaleDateString(undefined, { weekday: 'long' }), h('br'), now.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })), h('span', null, n ? `Catch up on ${n}` : 'You’re caught up')) }));
 }
@@ -221,6 +235,143 @@ function feed(list) {
   return [box, end];
 }
 
+/* ---------- tag map ---------- */
+let tagMode = 'topics', tagSection = '';
+const shade = (v, max) => Math.min(4, Math.floor(4.999 * Math.sqrt(v / max)));
+function openList(title, list) {
+  $('#sheet').replaceChildren(h('header', null, h('h2', null, title), closeButton()), h('div', { class: 'body listing' }, canSpeak && h('button', { class: 'line', onclick: () => { $('#sheet').close(); player.load(list, 0, title); } }, icon(PLAY), 'Listen to these'), list.map(s => card(s))));
+  open($('#sheet'));
+}
+function treePicture(tags) {
+  const max = tags[0].articles, box = h('div', { class: 'tree' });
+  const tiles = tags.map(t => h('button', { class: `s${shade(t.articles, max)}`, title: `${t.name}: ${plural(t.articles, 'article')} in ${plural(t.stories.length, 'story', 'stories')}`, onclick: () => openList(t.name, t.stories) }, h('b', null, t.name), h('span', null, t.articles)));
+  box.append(...tiles);
+  new ResizeObserver(() => {
+    const W = box.clientWidth, H = box.clientHeight; if (!W) return;
+    treemap(tags.map(t => t.articles), W, H).forEach((r, i) => {
+      const e = tiles[i], size = Math.max(12, Math.min(46, Math.sqrt(r.w * r.h) / 5.2, r.w / (Math.max(...tags[i].name.split(' ').map(w => w.length)) * 0.68 + 0.9)));
+      Object.assign(e.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w - 2}px`, height: `${r.h - 2}px`, fontSize: `${size}px` });
+      e.classList.toggle('tiny', r.w < 54 || r.h < 34);
+    });
+  }).observe(box);
+  return box;
+}
+function worldPicture(spots) {
+  const NS = 'http://www.w3.org/2000/svg', el = (n, at) => { const e = document.createElementNS(NS, n); for (const k in at) e.setAttribute(k, at[k]); return e; };
+  const X = lon => (lon + 180) / 2.5, Y = lat => (79.25 - lat) / 2.5, max = spots[0].articles;
+  const svg = el('svg', { viewBox: '0 0 144 54', role: 'group', 'aria-label': 'World map of coverage' });
+  let d = '';
+  LAND.forEach((row, y) => [...row].forEach((c, i) => { const v = parseInt(c, 16); for (let b = 0; b < 4; b++) if (v & (8 >> b)) d += `M${i * 4 + b + 0.5} ${y + 0.5}h0`; }));
+  svg.append(el('path', { d, class: 'land' }));
+  const shown = spots.slice(0, 60).map(p => ({ ...p, x: X(p.lon), y: Y(p.lat), r: Math.max(0.75, 5.6 * Math.sqrt(p.articles / max)) }));
+  const taken = shown.map(({ x, y, r }) => ({ x: x - r, y: y - r, w: 2 * r, h: 2 * r })), names = el('g', { class: 'names' });
+  shown.forEach((p, i) => {
+    const { x, y, r } = p, g = el('g', { class: 'spot', tabindex: 0, role: 'button', 'aria-label': `${p.name}, ${plural(p.articles, 'article')}` });
+    const go = () => openList(p.name, p.stories);
+    g.addEventListener('click', go); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    const tip = el('title', {}); tip.textContent = `${p.name}: ${plural(p.articles, 'article')}`;
+    g.append(tip, el('circle', { cx: x, cy: y, r: Math.max(r, 2), class: 'hit' }), el('circle', { cx: x, cy: y, r }));
+    // Name the biggest places wherever a label has clear space.
+    const w = p.name.length * 1.2, h = 2.2;
+    const spot = i < 16 && [[x + r + 0.6, y - 1.1], [x - r - 0.6 - w, y - 1.1], [x - w / 2, y - r - 2.7], [x - w / 2, y + r + 0.5]].map(([bx, by]) => ({ x: bx, y: by, w, h }))
+      .find(b => b.x > 0 && b.x + w < 144 && !taken.some(o => b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h));
+    if (spot) { taken.push(spot); const t = el('text', { x: spot.x + w / 2, y: spot.y + 1.8, 'text-anchor': 'middle' }); t.textContent = p.name; names.append(t); }
+    svg.append(g);
+  });
+  svg.append(names);
+  return h('div', { class: 'world' }, svg);
+}
+function tagPage() {
+  const pool = tagSection ? stories.filter(s => s.section === tagSection) : stories, total = pool.reduce((n, s) => n + s.items.length, 0);
+  const ignore = [...Object.values(data.sources), ...new Set(pool.flatMap(s => s.items.map(a => a.outlet).filter(Boolean)))];
+  let list = tagMode === 'places' ? places(pool) : topics(pool, { ignore, limit: phone.matches ? 10 : 32, min: 3 });
+  if (tagMode === 'topics' && list.length < 6) list = topics(pool, { ignore, limit: 18, min: 2 });
+  const top = list[0], again = f => { f(); const id = document.activeElement?.id; render(false); if (id) document.getElementById(id)?.focus({ preventScroll: true }); };
+  const max = top?.articles ?? 1;
+  return h('section', { class: 'inner tagpage' },
+    h('div', { class: 'dateline' }, h('h1', null, top ? `Most in the news: ${top.name}` : 'Not enough coverage to map'), top && h('p', null, `Named in ${top.articles} of ${total} articles`)),
+    h('div', { class: 'filters' }, h('div', { class: 'segments' }, [['topics', 'Topics'], ['places', 'Places']].map(([v, n]) => h('label', null, h('input', { type: 'radio', name: 'tagmode', id: `tag-${v}`, value: v, checked: tagMode === v, onchange: () => again(() => { tagMode = v; }) }), h('span', null, n)))),
+      h('select', { id: 'tag-section', 'aria-label': 'Section', onchange: e => again(() => { tagSection = e.target.value; }) }, h('option', { value: '' }, 'All sections'), data.sections.map(s => h('option', { value: s.id, selected: s.id === tagSection }, s.name)))),
+    top && h('div', { class: 'tagbody' }, tagMode === 'places' ? worldPicture(list) : treePicture(list),
+      h('div', { class: `ranks ${tagMode}` }, h('h2', null, 'By number of articles'), h('ol', null, list.slice(0, 12).map(t => { const bar = h('i'); bar.style.width = `${t.articles / max * 100}%`; return h('li', null, h('button', { onclick: () => openList(t.name, t.stories) }, h('span', null, t.name), h('b', null, t.articles), bar)); })))),
+    top && h('p', { class: 'fine' }, tagMode === 'places' ? 'Bigger circles mean more articles. Places are matched by country, city and leader names in headlines and summaries, so some will be missed.' : 'Bigger, stronger blocks mean more articles. Select any to see its stories.'));
+}
+
+/* ---------- player: browse like a music library, and listen ---------- */
+const PLAY = 'M7 4.5v15l12.5-7.5z', PAUSE = 'M8 5v14M16 5v14', PREV = 'M18 5.5v13L8.5 12zM6 5.5v13', NEXT = 'M6 5.5v13l9.5-6.5zM18 5.5v13';
+const LISTS = { top: 'Today’s top 10', covered: 'Most covered', new: 'New for you' };
+const spoken = s => { const a = lead(s); return [`${outletName(a)}.`, `${a.title}.`, a.summary]; };
+const minutes = list => mins(list.reduce((n, s) => n + spoken(s).join(' ').length, 0) / 900);
+const listFor = id => id === 'top' ? catchupList() : id === 'covered' ? stories.filter(s => s.outlets > 1).sort((a, b) => b.outlets - a.outlets || b.score - a.score).slice(0, 30) : id === 'new' ? stories.filter(s => since ? isNew(s) : !isRead(s)).slice(0, 30) : id === 'saved' ? store.saved : stories.filter(s => s.section === id);
+const listName = id => LISTS[id] ?? (id === 'saved' ? 'Saved' : sectionName(id));
+const listHref = id => LISTS[id] ? `#/list/${id}` : id === 'saved' ? '#/saved' : `#/section/${id}`;
+const player = new Player({ text: spoken, onchange: drawPlayer, onfinish: s => markRead(lead(s).id), onerror: () => toast('This browser has no voice available to read aloud') });
+addEventListener('pagehide', () => player.pause());
+function play(list, i, name) { if (!canSpeak) return toast('This browser can’t read aloud'); if (list.length) player.load(list, i, name); }
+const isPlaying = (list, name) => player.name === name && player.playing && list.some(s => s.id === player.current?.id);
+function playButton(id, cls = 'go') {
+  const list = listFor(id), name = listName(id), on = isPlaying(list, name);
+  return h('button', { class: cls, 'data-list': name, 'aria-label': `${on ? 'Pause' : 'Play'} ${name}`, onclick: e => { e.preventDefault(); isPlaying(list, name) ? player.pause() : player.name === name && player.current ? player.play() : play(list, 0, name); } }, icon(on ? PAUSE : PLAY));
+}
+const cover = id => { const s = listFor(id).find(x => x.items.some(a => a.image)) ?? listFor(id)[0]; return s ? picture(s) : h('div', { class: 'pic blank' }, icon(SAVE)); };
+function library() {
+  const r = route(), here = r.page === 'saved' ? 'saved' : r.arg ?? '';
+  const row = (id, sub) => h('a', { class: 'lib', href: listHref(id), 'aria-current': here === id ? 'page' : null }, cover(id), h('span', null, h('b', null, listName(id)), h('small', null, sub)));
+  const count = id => plural(listFor(id).length, 'story', 'stories');
+  return h('aside', { class: 'library', 'aria-label': 'Library' }, h('a', { class: 'home', href: '#/', 'aria-current': r.page === 'front' ? 'page' : null }, icon('M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4z'), 'Home'), h('button', { class: 'home', onclick: openSearch }, icon('M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5l5 5'), 'Search'),
+    h('h2', null, 'Your library'), [...Object.keys(LISTS), 'saved', ...data.sections.map(s => s.id)].filter(id => id === 'saved' || id === here || listFor(id).length).map(id => row(id, count(id))));
+}
+function tile(s, list, i, name) {
+  const a = lead(s);
+  return h('article', { class: `tile ${isRead(s) ? 'read' : ''}`, 'data-ids': s.items.map(x => x.id).join(' ') }, h('div', { class: 'art' }, picture(s), h('button', { class: 'go', 'aria-label': `Listen from: ${a.title}`, onclick: () => play(list, i, name) }, icon(PLAY))),
+    h('h3', null, h('button', { onclick: () => openCoverage(s) }, a.title)), h('p', null, s.outlets > 1 ? `${outletName(a)} and ${s.outlets - 1} more` : outletName(a)));
+}
+function playHome() {
+  const hour = new Date().getHours(), quick = ['top', 'covered', 'new', 'saved', ...data.sections.map(s => s.id)].filter(id => listFor(id).length).slice(0, 8);
+  return [h('header', { class: 'greet' }, h('h1', null, hour < 5 || hour >= 18 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon'),
+      h('div', { class: 'quick' }, quick.map(id => h('div', { class: 'chip' }, h('a', { href: listHref(id) }, cover(id), h('b', null, listName(id))), playButton(id))))),
+    ['covered', ...data.sections.map(s => s.id)].map(id => { const all = listFor(id), name = listName(id); return all.length ? h('section', { class: 'shelf' }, h('h2', null, h('a', { href: listHref(id) }, name), h('a', { class: 'all', href: listHref(id), 'aria-label': `Show all ${name}` }, 'Show all')), h('div', { class: 'rack' }, all.slice(0, 12).map((s, i) => tile(s, all, i, name)))) : null; })];
+}
+function playlist(id) {
+  const list = listFor(id), name = listName(id);
+  const head = h('header', { class: 'plhead' }, cover(id), h('div', null, h('h1', null, name), h('p', null, list.length ? `${plural(list.length, 'story', 'stories')}, about ${minutes(list)} min to hear` : 'Nothing here yet')));
+  head.style.setProperty('--c', data.sections.some(s => s.id === id) && inkFor(id) !== '#7a7a7a' ? inkFor(id) : '#ffe500');
+  return [head, list.length > 0 && h('div', { class: 'plbar' }, playButton(id, 'go huge')),
+    h('ol', { class: 'tracks' }, list.slice(0, 100).map((s, i) => { const a = lead(s); return h('li', { class: isRead(s) ? 'read' : '', 'data-ids': s.items.map(x => x.id).join(' '), 'data-track': s.id }, h('button', { class: 'num', 'aria-label': `Listen from: ${a.title}`, onclick: () => play(list, i, name) }, h('span', null, i + 1), icon(PLAY)), picture(s),
+      h('div', { class: 'what' }, h('button', { onclick: () => openCoverage(s) }, a.title), h('small', null, outletName(a))), h('span', { class: 'many' }, s.outlets > 1 ? plural(s.outlets, 'outlet') : ''), when(a.at), saveButton(s)); }))];
+}
+function playPage(r) {
+  const id = r.page === 'saved' ? 'saved' : r.arg;
+  return h('div', { class: 'playwrap' }, library(), h('div', { class: 'stage' }, phone.matches && r.page !== 'front' && h('a', { class: 'text', href: '#/' }, 'All playlists'), id ? playlist(id) : playHome()));
+}
+function drawPlayer() {
+  const bar = $('#player'), s = player.current;
+  document.body.classList.toggle('playing', Boolean(s)); bar.hidden = !s;
+  document.querySelectorAll('[data-track]').forEach(e => e.classList.toggle('on', e.dataset.track === s?.id));
+  document.querySelectorAll('.go[data-list]').forEach(b => { const on = player.playing && b.dataset.list === player.name; b.replaceChildren(icon(on ? PAUSE : PLAY)); b.setAttribute('aria-label', `${on ? 'Pause' : 'Play'} ${b.dataset.list}`); });
+  if (!s) return;
+  const a = lead(s), fresh = bar.dataset.id !== s.id;
+  if (fresh || !bar.firstChild) {
+    bar.dataset.id = s.id; const line = h('i');
+    bar.replaceChildren(h('div', { class: 'line2' }, line), h('button', { class: 'now', onclick: () => openCoverage(player.current) }, picture(s), h('span', null, h('b', null, a.title), h('small', null, `${outletName(a)}, ${player.index + 1} of ${player.queue.length}`))),
+      h('div', { class: 'keys' }, h('button', { 'aria-label': 'Previous story', onclick: () => player.skip(-1) }, icon(PREV)), h('button', { class: 'go', id: 'pp', onclick: () => player.toggle() }), h('button', { 'aria-label': 'Next story', onclick: () => player.skip(1) }, icon(NEXT))),
+      h('div', { class: 'extra' }, h('button', { id: 'rate', title: 'Reading speed', onclick: () => player.setRate({ 1: 1.25, 1.25: 1.5, 1.5: 0.8, 0.8: 1 }[player.rate]) }), h('button', { 'aria-label': 'Close player', onclick: () => player.stop() }, icon('M6 6l12 12M18 6 6 18'))));
+  }
+  bar.querySelector('.line2 i').style.width = `${player.progress * 100}%`;
+  const pp = $('#pp'); pp.replaceChildren(icon(player.playing ? PAUSE : PLAY)); pp.setAttribute('aria-label', player.playing ? 'Pause' : 'Play');
+  $('#rate').textContent = `${player.rate}x`; $('#rate').setAttribute('aria-label', `Reading speed ${player.rate} times`);
+}
+
+/* ---------- about ---------- */
+const about = () => [h('article', { class: 'inner prose' }, h('h1', null, 'About Halftone'),
+  h('p', null, 'Halftone gathers headlines from many outlets, groups articles about the same event, and lets you see how each outlet tells it. Read it as a standard front page, a mindmap, a tag map of where coverage is concentrated, or a player that reads the news to you.'),
+  h('h2', null, 'For educational use only'),
+  h('p', null, 'This is a personal, non-commercial project, made to learn about web design, news aggregation and data visualisation. It is not a news service, earns no money and carries no advertising.'),
+  h('ul', null, ['Headlines, summaries, photos and names belong to their publishers. Only short excerpts from public feeds are shown, and every story links to the original.', 'Halftone is not affiliated with, or endorsed by, any outlet or company that appears in it.', 'Stories are collected, grouped, ranked and tagged automatically. Mistakes happen, so check the original article before relying on anything here.', 'Nothing here is financial, medical, legal or other professional advice.'].map(t => h('li', null, t))),
+  h('p', null, 'If you are a publisher and want a feed removed, open an issue on ', h('a', { href: 'https://github.com/a-ramakrishnan/news-app/issues', target: '_blank', rel: 'noopener' }, 'the project page'), '.'),
+  h('h2', null, 'Your privacy'), h('p', null, 'There are no accounts, cookies or analytics. Saved stories, reading history and settings stay in this browser. Photos load from publishers’ servers, which can see that request as with any web page.'),
+  h('h2', null, 'Sources'), h('p', null, Object.entries(data.sources).filter(([id]) => id !== 'topics').map(([, n]) => n).join(', '), ', and topic searches through Google News.'))];
+
 function section(id) {
   const all = stories.filter(s => s.section === id);
   if (!all.length) return [h('div', { class: 'inner empty' }, h('h1', null, sectionName(id)), h('p', null, 'Nothing here right now. Check that you haven’t turned off its outlets in settings.'))];
@@ -246,19 +397,22 @@ function render(top = true) {
   if (!data) return;
   const r = route();
   stories = visible();
-  const small = phone.matches, mapped = !small && r.page === 'front' && (store.prefs.view ?? 'map') === 'map' && stories.length > 0;
-  document.body.classList.toggle('mapped', mapped);
+  const small = phone.matches, now = view(), front1 = r.page === 'front' && stories.length > 0;
+  const mapped = front1 && now === 'map', listening = now === 'play' && r.page !== 'about' && stories.length > 0;
+  document.body.classList.toggle('mapped', mapped); document.body.classList.toggle('listening', listening);
+  document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', String(b.value === now && r.page !== 'about')));
   const mine = r.page === 'section' ? stories.filter(s => s.section === r.arg) : stories;
-  const view = small && r.page !== 'saved' && mine.length ? [r.page === 'section' ? h('h1', { class: 'feedname' }, sectionName(r.arg)) : tray(), feed(mine)]
-    : mapped ? [mapPage()] : r.page === 'section' ? section(r.arg) : r.page === 'saved' ? saved() : stories.length ? front() : [h('div', { class: 'inner empty' }, h('h1', null, 'No stories to show'), h('p', null, 'Every outlet is turned off.'), h('button', { class: 'solid', onclick: openSettings }, 'Open settings'))];
-  $('#main').replaceChildren(...[data.sample && h('p', { class: 'notice' }, 'These are invented sample stories. Run the publish workflow to load real news.'), ...view].flat(9).filter(Boolean));
+  const shell = r.page === 'about' ? about() : listening ? [playPage(r)] : front1 && now === 'tags' ? [tagPage()] : mapped ? [mapPage()] : small && r.page !== 'saved' && mine.length ? [r.page === 'section' ? h('h1', { class: 'feedname' }, sectionName(r.arg)) : tray(), feed(mine)]
+    : r.page === 'section' ? section(r.arg) : r.page === 'saved' ? saved() : stories.length ? front() : [h('div', { class: 'inner empty' }, h('h1', null, 'No stories to show'), h('p', null, 'Every outlet is turned off.'), h('button', { class: 'solid', onclick: openSettings }, 'Open settings'))];
+  $('#main').replaceChildren(...[data.sample && h('p', { class: 'notice' }, 'These are invented sample stories. Run the publish workflow to load real news.'), ...shell].flat(9).filter(Boolean));
   $('#nav').replaceChildren(...[{ id: '', name: 'Today' }, ...data.sections].map(s => h('a', { href: s.id ? `#/section/${s.id}` : '#/', 'aria-current': (s.id ? r.arg === s.id : r.page === 'front') ? 'page' : null }, s.name)));
   $('#open-saved').toggleAttribute('data-on', r.page === 'saved');
   document.querySelectorAll('#tabs a').forEach(a => a.toggleAttribute('data-on', a.dataset.page === r.page));
   const down = data.health.filter(x => !x.ok).length;
-  $('#foot').replaceChildren(h('div', { class: 'inner' }, h('p', null, 'Headlines and summaries belong to their publishers. Every story links to the original.'),
+  $('#foot').replaceChildren(h('div', { class: 'inner' }, h('p', null, h('b', null, 'For educational use only. '), 'Headlines, summaries and photos belong to their publishers, and every story links to the original. ', h('a', { href: '#/about' }, 'About and disclaimer')),
     h('p', null, `${plural(Object.keys(data.sources).length, 'outlet')}, ${plural(data.health.length, 'feed')}${down ? `, ${down} not responding` : ''}. Your reading history stays in this browser.`)));
-  document.title = r.page === 'section' ? `${sectionName(r.arg)} | Halftone` : r.page === 'saved' ? 'Saved | Halftone' : 'Halftone';
+  document.title = r.page === 'section' ? `${sectionName(r.arg)} | Halftone` : r.page === 'saved' ? 'Saved | Halftone' : r.page === 'about' ? 'About | Halftone' : 'Halftone';
+  drawPlayer();
   if (top) { scrollTo(0, 0); const cur = $('#nav [aria-current]'), nav = $('#nav'); if (cur) nav.scrollLeft = cur.offsetLeft - nav.clientWidth / 2 + cur.offsetWidth / 2; }
 }
 
@@ -282,7 +436,7 @@ function openCoverage(s) {
     h('div', { class: 'body' }, picture(s), a.summary && h('p', { class: 'deck' }, a.summary),
       h('ol', { class: 'versions' }, order.map((x, i) => h('li', { class: read.has(x.id) ? 'read' : '', 'data-ids': x.id },
         h('div', { class: 'meta' }, h('b', null, outletName(x)), when(x.at), i === 0 && order.length > 1 && h('span', null, 'First')), h('h3', null, headline(x))))),
-      h('div', { class: 'actions' }, h('a', { class: 'solid', href: safe(a.url), target: '_blank', rel: 'noopener', onclick: () => markRead(a.id) }, `Read at ${outletName(a)}`), h('button', { class: 'line', onclick: () => share(a) }, icon(SHARE), 'Share'))));
+      h('div', { class: 'actions' }, h('a', { class: 'solid', href: safe(a.url), target: '_blank', rel: 'noopener', onclick: () => markRead(a.id) }, `Read at ${outletName(a)}`), h('button', { class: 'line', onclick: () => share(a) }, icon(SHARE), 'Share'), canSpeak && h('button', { class: 'line', onclick: () => { $('#sheet').close(); play([s], 0, a.title); } }, icon(PLAY), 'Listen'))));
   open($('#sheet'));
 }
 
@@ -349,6 +503,8 @@ function openSettings() {
     h('input', { type: 'radio', name, value: v, checked: (store.prefs[name] ?? '') === v, onchange: () => { store.prefs[name] = v; persist(); applyPrefs(); } }), h('span', null, text)))));
   $('#settings').replaceChildren(h('header', null, h('h2', null, 'Settings'), closeButton()), h('div', { class: 'body' },
     choice('theme', 'Appearance', [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']]),
+    h('fieldset', null, h('legend', null, 'Font'), h('div', { class: 'fonts' }, [['', 'Inter'], ['system', 'Sans serif (your device’s own)'], ['source', 'Source Sans'], ['grotesk', 'Schibsted Grotesk'], ['mono', 'JetBrains Mono'], ['system-mono', 'Mono (your device’s own)']].map(([v, name]) => h('label', { 'data-font': v || 'inter' },
+      h('input', { type: 'radio', name: 'font', value: v, checked: (store.prefs.font ?? '') === v, onchange: () => { store.prefs.font = v; persist(); applyPrefs(); } }), h('span', null, h('b', null, name), h('small', null, 'Markets rise 2.5% as talks resume')))))),
     choice('size', 'Text size', [['', 'Standard'], ['large', 'Large'], ['larger', 'Larger']]),
     h('fieldset', null, h('legend', null, 'Outlets'), Object.entries(data.sources).map(([id, name]) => {
       const feeds = data.health.filter(f => f.source === id), down = feeds.length && feeds.every(f => !f.ok);
@@ -356,7 +512,8 @@ function openSettings() {
         store.hidden = e.target.checked ? store.hidden.filter(x => x !== id) : [...store.hidden, id]; persist(); render(false);
       } }));
     })),
-    h('fieldset', null, h('legend', null, 'Keyboard'), h('dl', null, [['/', 'Search'], ['c', 'Catch up'], ['m', 'Mindmap or front page'], ['j  k', 'Next, previous story'], ['s', 'Save the focused story'], ['Esc', 'Close']].map(([k, v]) => h('div', null, h('dt', null, h('kbd', null, k)), h('dd', null, v))))),
+    h('fieldset', null, h('legend', null, 'Keyboard'), h('dl', null, [['/', 'Search'], ['c', 'Catch up'], ['1–4', 'Switch interface'], ['j  k', 'Next, previous story'], ['s', 'Save the focused story'], ['Esc', 'Close']].map(([k, v]) => h('div', null, h('dt', null, h('kbd', null, k)), h('dd', null, v))))),
+    h('a', { class: 'line', href: '#/about', 'data-close': true }, 'About and disclaimer'),
     h('button', { class: 'line', onclick: () => { read.clear(); store.read = []; persist(); render(false); toast('Reading history cleared'); } }, 'Clear reading history')));
   open($('#settings'));
 }
@@ -364,7 +521,13 @@ function applyPrefs() {
   const d = document.documentElement.dataset, { theme, size } = store.prefs;
   if (theme && theme !== 'auto') d.theme = theme; else delete d.theme;
   if (size) d.size = size; else delete d.size;
+  if (store.prefs.font) d.font = store.prefs.font; else delete d.font;
+  const dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  $('#open-theme').setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode'); $('#open-theme').title = dark ? 'Light mode' : 'Dark mode';
+  $('#open-theme').onclick = () => { store.prefs.theme = dark ? 'light' : 'dark'; persist(); applyPrefs(); };
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.content = dark ? '#121212' : '#ffffff'; });
 }
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyPrefs());
 
 /* ---------- toast ---------- */
 let timer;
@@ -381,7 +544,7 @@ addEventListener('keydown', e => {
   if (!data || e.metaKey && e.key !== 'k' || e.ctrlKey && e.key !== 'k' || e.altKey) return;
   if (document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   const links = [...document.querySelectorAll('main .story .words > :is(h2,h3) a')], i = links.indexOf(document.activeElement);
-  const run = { '/': openSearch, m: () => { if (route().page !== 'front') return; store.prefs.view = (store.prefs.view ?? 'map') === 'map' ? 'page' : 'map'; persist(); render(); }, k: e.metaKey || e.ctrlKey ? openSearch : () => links[Math.max(0, i - 1)]?.focus(), j: () => links[i + 1]?.focus(), c: openCatchup, s: () => links[i]?.closest('.story').querySelector('[data-save]')?.click() }[e.key];
+  const run = { '/': openSearch, ...Object.fromEntries(VIEWS.map(([v], i) => [i + 1, () => setView(v)])), k: e.metaKey || e.ctrlKey ? openSearch : () => links[Math.max(0, i - 1)]?.focus(), j: () => links[i + 1]?.focus(), c: openCatchup, s: () => links[i]?.closest('.story').querySelector('[data-save]')?.click() }[e.key];
   if (run) { e.preventDefault(); run(); }
 });
 document.addEventListener('focusin', e => { if (e.target.matches('.story a')) e.target.scrollIntoView({ block: 'nearest' }); });
@@ -407,6 +570,8 @@ document.addEventListener('visibilitychange', async () => {
 });
 phone.addEventListener('change', () => render(false));
 addEventListener('hashchange', () => { shown = 24; posts = 10; focus = null; render(); });
+applyPrefs();
+new ResizeObserver(() => document.documentElement.style.setProperty('--top', `${$('.top').offsetHeight}px`)).observe($('.top'));
 $('#open-search').onclick = () => data && openSearch();
 $('#open-settings').onclick = $('#tab-settings').onclick = () => data && openSettings();
 $('#tab-search').onclick = () => data && openSearch();

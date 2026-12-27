@@ -1,8 +1,21 @@
 # Halftone
 
+**Read it here: https://a-ramakrishnan.github.io/news-app/**
+
+> **For educational use only.** This is a personal, non-commercial project, made to learn about web design, news aggregation and data visualisation. Headlines, summaries, photos and names belong to their publishers. Halftone is not affiliated with or endorsed by any of them. Stories are collected, grouped and ranked automatically, so check the original article before relying on anything. Nothing here is professional advice.
+
 A news reader that runs entirely on GitHub Pages. It gathers headlines from 14 outlets plus topic searches every 30 minutes, groups articles about the same event, and lets you compare how each outlet tells it. No server, API keys, ads or tracking.
 
-Larger screens open on a mindmap of the day, with a classic front page one click away. Phones get a swipeable feed with full-screen section stories.
+## Four interfaces
+
+Switch at the top of the page or with keys 1 to 4. The last one you used opens next time.
+
+1. **Standard**: a front page with sections. On phones it is a swipeable feed with full-screen section stories.
+2. **Mindmap**: today in the middle, sections as branches, stories as leaves.
+3. **Tag map**: where coverage is concentrated, by topic or on a world map.
+4. **Player**: sections as playlists, read aloud by your browser's own voice.
+
+Settings has light and dark mode, six fonts (Inter by default) and three text sizes.
 
 ## Put it online
 
@@ -29,7 +42,7 @@ Both servers run at http://localhost:4173.
 
 - `.github/workflows/publish.yml` runs on a schedule and on each push.
 - `scripts/` fetches and parses the feeds, groups the stories and writes `dist/data/news.json`.
-- `site/map.js` draws the mindmap; `site/art.js` prints the illustrations for stories without photos.
+- `site/map.js` draws the mindmap; `site/tags.js` finds topics and places; `site/player.js` reads stories aloud; `site/art.js` prints the illustrations for stories without photos.
 - `site/` is plain HTML, CSS and JavaScript with no build step or framework.
 
 If a feed is down, its stories from the previous edition are kept. If every feed fails, nothing is published and the current edition stays online.
@@ -38,6 +51,6 @@ If a feed is down, its stories from the previous edition are kept. If every feed
 
 - GitHub pauses scheduled workflows in public repositories after 60 days without repository activity. It emails you first; one click in the Actions tab resumes them.
 - Scheduled runs can start late when GitHub is busy.
-- Only headlines, short summaries and image links from public feeds are shown, and every story links to its publisher. Check each publisher's feed terms before using this beyond personal reading.
+- Only headlines, short summaries and image links from public feeds are shown, and every story links to its publisher. An educational notice does not replace publishers' terms, so check them before using this beyond personal reading.
 - Saved stories, reading history and settings stay in your browser and don't sync between devices.
-- Fonts: Schibsted Grotesk and Newsreader, under the SIL Open Font License (`site/fonts/LICENSE.txt`).
+- Fonts: Inter, Source Sans 3, Schibsted Grotesk and JetBrains Mono, under the SIL Open Font License (`site/fonts/LICENSE.txt`).
