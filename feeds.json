@@ -1,6 +1,7 @@
 {
   "sections": [
     { "id": "world", "name": "World" },
+    { "id": "india", "name": "India", "front": 1.2, "prefer": true },
     { "id": "business", "name": "Business" },
     { "id": "biotech", "name": "Biosolutions", "maxAgeHours": 336, "front": 0.7 },
     { "id": "capability", "name": "Shared services", "maxAgeHours": 336, "front": 0.7 },
@@ -24,6 +25,12 @@
     "hn": "Hacker News",
     "phys": "Phys.org",
     "thehindu": "The Hindu",
+    "indianexpress": "The Indian Express",
+    "toi": "The Times of India",
+    "ndtv": "NDTV",
+    "ht": "Hindustan Times",
+    "economictimes": "The Economic Times",
+    "mint": "Mint",
     "topics": "Topic searches"
   },
   "feeds": [
@@ -60,6 +67,14 @@
     { "source": "topics", "section": "biotech", "search": "(\"industrial enzymes\" OR \"precision fermentation\" OR \"synthetic biology\" OR \"industrial biotechnology\" OR \"enzyme engineering\" OR biomanufacturing) -Emergent when:7d", "drop": "\\b(stock|shares?|market cap|price target|forecast|NYSE|NASDAQ|employee count|number of employees|inducement grant|company profile|analysts|market demand)\\b" },
     { "source": "topics", "section": "capability", "search": "(\"global capability center\" OR \"global capability centre\" OR \"global capability centers\" OR \"global capability centres\") when:14d", "drop": "\\b(stock|shares?|market cap|price target|forecast|NYSE|NASDAQ|employee count|number of employees|inducement grant|company profile|analysts|market demand)\\b" },
     { "source": "topics", "section": "capability", "search": "(\"corporate shared services\" OR \"shared services center\" OR \"shared services centre\" OR \"shared service centre\" OR \"global business services\") when:14d", "drop": "\\b(stock|shares?|market cap|price target|forecast|NYSE|NASDAQ|employee count|number of employees|inducement grant|company profile|analysts|market demand)\\b" },
-    { "source": "thehindu", "section": "world", "url": "https://www.thehindu.com/feeder/default.rss" }
+    { "source": "thehindu", "section": "india", "url": "https://www.thehindu.com/news/national/feeder/default.rss" },
+    { "source": "thehindu", "section": "business", "url": "https://www.thehindu.com/business/feeder/default.rss" },
+    { "source": "indianexpress", "section": "india", "url": "https://indianexpress.com/section/india/feed/" },
+    { "source": "toi", "section": "india", "url": "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms" },
+    { "source": "ndtv", "section": "india", "url": "https://feeds.feedburner.com/ndtvnews-india-news" },
+    { "source": "ht", "section": "india", "url": "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml" },
+    { "source": "bbc", "section": "india", "url": "https://feeds.bbci.co.uk/news/world/asia/india/rss.xml" },
+    { "source": "economictimes", "section": "business", "url": "https://economictimes.indiatimes.com/rssfeedsdefault.cms" },
+    { "source": "mint", "section": "business", "url": "https://www.livemint.com/rss/companies" }
   ]
 }

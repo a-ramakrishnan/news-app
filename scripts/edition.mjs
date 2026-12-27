@@ -71,8 +71,10 @@ export function buildEdition({ articles, config, health = [], now = Date.now(), 
   const seen = new Map(), titles = new Set();
   for (const a of articles) {
     const title = `${outletOf(a)} ${a.title.toLowerCase()}`;
+    // An outlet may list one article under both World and India: a section marked "prefer" keeps it.
+    if (seen.has(a.url) && sections[a.section]?.prefer && now - a.at < limit(a.section) * HOUR) seen.get(a.url).section = a.section;
     if (now - a.at >= limit(a.section) * HOUR || seen.has(a.url) || titles.has(title)) continue;
-    seen.set(a.url, a); titles.add(title);
+    seen.set(a.url, { ...a }); titles.add(title);
   }
   const order = Object.keys(config.sources);
 

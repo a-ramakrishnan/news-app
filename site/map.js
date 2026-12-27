@@ -1,6 +1,6 @@
 // The day as a mindmap: today in the middle, sections as branches, stories as leaves.
 // Laid out in plain pixels around (0, 0), then panned and zoomed as one transformed layer.
-const LEAF = 62, GAP = 26, X = { section: 236, leaf: 332 }, LEAF_W = 312;
+const LEAF = 59, GAP = 16, X = { section: 236, leaf: 332 }, LEAF_W = 312;
 export const BRANCH = ['#00a7e1', '#e6007e', '#ffd400', '#7a7a7a'];
 
 export function mindmap({ h, sections, stories, centre, badge, isRead, openStory, onFocus, focus, narrow }) {

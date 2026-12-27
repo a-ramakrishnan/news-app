@@ -14,6 +14,9 @@ world|2|post|Night trains return to the northern line after eleven years|Sleeper
 world|5|wire|Flood defences hold as river crests above the old city|Officials credited new upstream reservoirs. Two outlying villages were evacuated as a precaution.
 world|6|courier|River crests above old city but flood defences hold|Residents spent the night moving furniture upstairs before the all-clear came at dawn.
 world|8|herald|Capital votes to close its ring road to private cars on Sundays|The trial begins in spring and covers 14 kilometres.
+india|1.2|post|Monsoon forecasting centre opens in Pune with public data|Farmers will get village-level forecasts by text message.
+india|5|courier|Metro line links the airport to the old town at last|Trains run every nine minutes.
+india|8|herald|A stepwell is cleaned, and the water comes back|Volunteers removed forty truckloads of silt.
 business|1.5|signal|Central bank holds interest rates and hints at a spring cut|Policymakers voted seven to two to hold. The statement dropped a line warning that inflation remained too high.
 business|2|wire|Interest rates held as central bank signals spring cut|Bond yields fell within minutes of the announcement.
 business|3|post|Central bank interest rates decision: what a spring cut means for mortgages|Lenders have already begun repricing two-year fixed deals.

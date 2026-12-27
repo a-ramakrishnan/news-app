@@ -4,7 +4,7 @@
 
 > **For educational use only.** This is a personal, non-commercial project, made to learn about web design, news aggregation and data visualisation. Headlines, summaries, photos and names belong to their publishers. Halftone is not affiliated with or endorsed by any of them. Stories are collected, grouped and ranked automatically, so check the original article before relying on anything. Nothing here is professional advice.
 
-A news reader that runs entirely on GitHub Pages. It gathers headlines from 11 outlets plus topic searches every 30 minutes, groups articles about the same event, and lets you compare how each outlet tells it. No server, API keys, ads or tracking.
+A news reader that runs entirely on GitHub Pages. It gathers headlines from international and Indian outlets plus topic searches every 30 minutes, groups articles about the same event, and lets you compare how each outlet tells it. No server, API keys, ads or tracking.
 
 ## Four interfaces
 
@@ -14,6 +14,8 @@ Switch at the top of the page or with keys 1 to 4. The last one you used opens n
 2. **Mindmap**: today in the middle, sections as branches, stories as leaves.
 3. **Tag map**: where coverage is concentrated, by topic or on a world map.
 4. **Player**: sections as playlists, read aloud by your browser's own voice.
+
+Browse by source to read one outlet at a time: use the link at the top, or select an outlet's name on any story.
 
 Settings has light and dark mode, six fonts (Inter by default) and three text sizes.
 
