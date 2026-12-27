@@ -49,7 +49,7 @@ export function cluster(articles, { threshold = 0.25, windowHours = 40 } = {}) {
 
 // How much a lone story from each section counts towards the front page, unless feeds.json sets "front".
 const FRONT = { world: 1, business: 0.9, culture: 0.65, sport: 0.65 };
-const SOFT = /\b(quiz|puzzle|crossword|sign up|newsletter|podcast|recipes?|gift guide|staffers recommend|our (favou?rite|picks)|in pictures|horoscope|wait wait)\b/i;
+const SOFT = /\bnews wrap\b|\btop headlines\b|\b(quiz|puzzle|crossword|sign up|newsletter|podcast|recipes?|gift guide|staffers recommend|our (favou?rite|picks)|in pictures|horoscope|wait wait)\b/i;
 
 /** Orders by score, marking an outlet down each time it leads so no single one fills the page. */
 function spread(stories) {
