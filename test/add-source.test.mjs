@@ -42,10 +42,10 @@ test('explains each kind of failure', async () => {
 
 test('chooses a category from the headlines, or asks when unsure', async () => {
   const story = (section, title) => ({ section, items: [{ title, summary: '' }] });
-  const stories = [story('sport', 'Striker scores twice as Rovers win cup final'), story('sport', 'Goalkeeper injured before cup semifinal'), story('health', 'Vaccine trial cuts malaria cases'), story('world', 'Parliament dissolved after vote')];
-  assert.equal(suggest([{ title: 'Goalkeeper wins cup for Rovers', summary: '' }], stories, config.sections).best.id, 'sport');
+  const stories = [story('science', 'Telescope spots twin planets orbiting faint star'), story('science', 'Astronomers map planets near a dying star'), story('business', 'Retailer profits fall as shoppers cut back'), story('world', 'Parliament dissolved after vote')];
+  assert.equal(suggest([{ title: 'Astronomers find planets around star', summary: '' }], stories, config.sections).best.id, 'science');
   const pages = t => ({ 'https://n.test/rss': rss(t) });
-  assert.equal((await ask({ category: 'Choose for me' }, pages('Goalkeeper wins cup for Rovers'), { stories })).section, 'Sport');
+  assert.equal((await ask({ category: 'Choose for me' }, pages('Astronomers find planets around star'), { stories })).section, 'Science');
   assert.match((await ask({ category: 'Choose for me' }, pages('Zebra xylophone'), { stories })).report, /Pick one/);
 });
 

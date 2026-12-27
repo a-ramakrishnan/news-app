@@ -41,7 +41,7 @@ const stamp = () => { store.visit = Date.now(); persist(); };
 
 let data = null, stories = [], shown = 24;
 const outletName = a => a.outlet ?? data.sources[a.source] ?? a.source;
-const sectionName = id => data.sections.find(s => s.id === id)?.name ?? id;
+const sectionName = id => data.sections.find(s => s.id === id)?.name ?? id[0].toUpperCase() + id.slice(1);
 
 /** Applies hidden outlets. A story survives while at least one visible outlet covers it. */
 function visible() {

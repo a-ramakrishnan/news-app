@@ -41,17 +41,7 @@ science|7|post|Crows remember a kindness for at least a decade|Researchers retur
 science|10|courier|The deepest cave survey yet finds a river nobody knew about|
 climate|3|courier|Heat pumps overtake gas boilers in new homes for the first time|Installations rose by 38 percent in a year as running costs fell.
 climate|6|herald|A drained wetland is back, and so are the cranes|Eleven breeding pairs were counted this season, up from none.
-climate|9|wire|Offshore wind farm powers up two months early|
-health|2|herald|A single-dose malaria vaccine clears its largest trial|Protection held at 77 percent after a year among more than nine thousand children.
-health|2.8|wire|Malaria vaccine clears largest trial with a single dose|Regulators are expected to review the data within months.
-health|8|post|The hospital that prescribes gardening|Patients on the scheme needed fewer return visits.
-culture|4|review|The lost reel: a silent film resurfaces in a village cinema|It had been used to prop up a projector since the 1950s.
-culture|7|post|A novelist's last book arrives with half its pages blank|The publisher says that is exactly how it was delivered.
-culture|12|courier|Why every museum suddenly wants a listening room|
-sport|1|herald|Teenager wins mountain stage on her first grand tour|She attacked with nine kilometres left and nobody could follow.
-sport|1.9|post|Teenager wins grand tour mountain stage at first attempt|The favourites finished more than two minutes behind.
-sport|6|wire|Underdogs reach cup final on penalties after a goalless night|Their goalkeeper saved three.
-sport|13|courier|The groundskeeper who has never watched a match|`;
+climate|9|wire|Offshore wind farm powers up two months early|`;
 
 export function demoEdition(config, now = Date.now()) {
   const articles = rows.trim().split('\n').map((row, rank) => {

@@ -14,5 +14,5 @@ body:
     id: category
     attributes:
       label: Category
-      options: [Choose for me, World, India, Business, Biosolutions, Shared services, Technology, Science, Climate, Health, Culture, Sport]
+      options: [Choose for me, World, India, Business, Biosolutions, Shared services, Technology, Science, Climate]
     validations: { required: true }
