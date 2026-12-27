@@ -4,7 +4,7 @@
 
 > **For educational use only.** This is a personal, non-commercial project, made to learn about web design, news aggregation and data visualisation. Headlines, summaries, photos and names belong to their publishers. Halftone is not affiliated with or endorsed by any of them. Stories are collected, grouped and ranked automatically, so check the original article before relying on anything. Nothing here is professional advice.
 
-A news reader that runs entirely on GitHub Pages. It gathers headlines from 14 outlets plus topic searches every 30 minutes, groups articles about the same event, and lets you compare how each outlet tells it. No server, API keys, ads or tracking.
+A news reader that runs entirely on GitHub Pages. It gathers headlines from 11 outlets plus topic searches every 30 minutes, groups articles about the same event, and lets you compare how each outlet tells it. No server, API keys, ads or tracking.
 
 ## Four interfaces
 
