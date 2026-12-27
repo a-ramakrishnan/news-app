@@ -1,0 +1,19 @@
+{
+  "name": "halftone",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A fast, finite news reader that runs on GitHub Pages.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "demo": "node scripts/build.mjs --demo && node scripts/serve.mjs",
+    "start": "node scripts/build.mjs && node scripts/serve.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.12.2"
+  }
+}
