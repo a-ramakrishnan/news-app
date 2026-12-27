@@ -23,6 +23,7 @@
     "techcrunch": "TechCrunch",
     "hn": "Hacker News",
     "phys": "Phys.org",
+    "thehindu": "The Hindu",
     "topics": "Topic searches"
   },
   "feeds": [
@@ -58,6 +59,7 @@
     { "source": "topics", "section": "biotech", "search": "(\"dsm-firmenich\" OR \"Ginkgo Bioworks\" OR Codexis OR Corbion OR \"AB Enzymes\" OR \"Lallemand Inc\" OR \"Kerry Group\" OR \"International Flavors & Fragrances\") -cycling -PostNL -rider when:14d", "drop": "\\b(stock|shares?|market cap|price target|forecast|NYSE|NASDAQ|employee count|number of employees|inducement grant|company profile|analysts|market demand)\\b|PostNL|peloton|rugby" },
     { "source": "topics", "section": "biotech", "search": "(\"industrial enzymes\" OR \"precision fermentation\" OR \"synthetic biology\" OR \"industrial biotechnology\" OR \"enzyme engineering\" OR biomanufacturing) -Emergent when:7d", "drop": "\\b(stock|shares?|market cap|price target|forecast|NYSE|NASDAQ|employee count|number of employees|inducement grant|company profile|analysts|market demand)\\b" },
     { "source": "topics", "section": "capability", "search": "(\"global capability center\" OR \"global capability centre\" OR \"global capability centers\" OR \"global capability centres\") when:14d", "drop": "\\b(stock|shares?|market cap|price target|forecast|NYSE|NASDAQ|employee count|number of employees|inducement grant|company profile|analysts|market demand)\\b" },
-    { "source": "topics", "section": "capability", "search": "(\"corporate shared services\" OR \"shared services center\" OR \"shared services centre\" OR \"shared service centre\" OR \"global business services\") when:14d", "drop": "\\b(stock|shares?|market cap|price target|forecast|NYSE|NASDAQ|employee count|number of employees|inducement grant|company profile|analysts|market demand)\\b" }
+    { "source": "topics", "section": "capability", "search": "(\"corporate shared services\" OR \"shared services center\" OR \"shared services centre\" OR \"shared service centre\" OR \"global business services\") when:14d", "drop": "\\b(stock|shares?|market cap|price target|forecast|NYSE|NASDAQ|employee count|number of employees|inducement grant|company profile|analysts|market demand)\\b" },
+    { "source": "thehindu", "section": "world", "url": "https://www.thehindu.com/feeder/default.rss" }
   ]
 }
