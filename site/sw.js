@@ -1,6 +1,6 @@
 // Network first, so readers always get the newest edition; the cache is for offline.
-const CACHE = 'halftone-1';
-const SHELL = ['./', 'style.css', 'app.js', 'art.js', 'theme.js', 'fonts/grotesk.woff2', 'fonts/newsreader.woff2', 'icons/icon.svg'];
+const CACHE = 'halftone-2';
+const SHELL = ['./', 'style.css', 'app.js', 'art.js', 'map.js', 'theme.js', 'fonts/grotesk.woff2', 'fonts/newsreader.woff2', 'icons/icon.svg'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('halftone-') && k !== CACHE).map(k => caches.delete(k)))).then(() => clients.claim())));
 self.addEventListener('fetch', e => {

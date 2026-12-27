@@ -2,6 +2,8 @@
   "sections": [
     { "id": "world", "name": "World" },
     { "id": "business", "name": "Business" },
+    { "id": "biotech", "name": "Biosolutions", "maxAgeHours": 336, "front": 0.7 },
+    { "id": "capability", "name": "Shared services", "maxAgeHours": 336, "front": 0.7 },
     { "id": "technology", "name": "Technology" },
     { "id": "science", "name": "Science" },
     { "id": "climate", "name": "Climate" },
@@ -23,7 +25,8 @@
     "techcrunch": "TechCrunch",
     "hn": "Hacker News",
     "phys": "Phys.org",
-    "espn": "ESPN"
+    "espn": "ESPN",
+    "topics": "Topic searches"
   },
   "feeds": [
     { "source": "bbc", "section": "world", "url": "https://feeds.bbci.co.uk/news/world/rss.xml" },
@@ -63,6 +66,11 @@
     { "source": "techcrunch", "section": "technology", "url": "https://techcrunch.com/feed/" },
     { "source": "hn", "section": "technology", "url": "https://hnrss.org/frontpage", "noSummary": true },
     { "source": "phys", "section": "science", "url": "https://phys.org/rss-feed/" },
-    { "source": "espn", "section": "sport", "url": "https://www.espn.com/espn/rss/news" }
+    { "source": "espn", "section": "sport", "url": "https://www.espn.com/espn/rss/news" },
+    { "source": "topics", "section": "biotech", "search": "(Novonesis OR Novozymes OR \"Chr. Hansen\") when:14d", "drop": "\\b(stock|shares?|market cap|price target|forecast|NYSE|NASDAQ|employee count|number of employees|inducement grant|company profile|analysts|market demand)\\b" },
+    { "source": "topics", "section": "biotech", "search": "(\"dsm-firmenich\" OR \"Ginkgo Bioworks\" OR Codexis OR Corbion OR \"AB Enzymes\" OR \"Lallemand Inc\" OR \"Kerry Group\" OR \"International Flavors & Fragrances\") -cycling -PostNL -rider when:14d", "drop": "\\b(stock|shares?|market cap|price target|forecast|NYSE|NASDAQ|employee count|number of employees|inducement grant|company profile|analysts|market demand)\\b|PostNL|peloton|rugby" },
+    { "source": "topics", "section": "biotech", "search": "(\"industrial enzymes\" OR \"precision fermentation\" OR \"synthetic biology\" OR \"industrial biotechnology\" OR \"enzyme engineering\" OR biomanufacturing) -Emergent when:7d", "drop": "\\b(stock|shares?|market cap|price target|forecast|NYSE|NASDAQ|employee count|number of employees|inducement grant|company profile|analysts|market demand)\\b" },
+    { "source": "topics", "section": "capability", "search": "(\"global capability center\" OR \"global capability centre\" OR \"global capability centers\" OR \"global capability centres\") when:14d", "drop": "\\b(stock|shares?|market cap|price target|forecast|NYSE|NASDAQ|employee count|number of employees|inducement grant|company profile|analysts|market demand)\\b" },
+    { "source": "topics", "section": "capability", "search": "(\"corporate shared services\" OR \"shared services center\" OR \"shared services centre\" OR \"shared service centre\" OR \"global business services\") when:14d", "drop": "\\b(stock|shares?|market cap|price target|forecast|NYSE|NASDAQ|employee count|number of employees|inducement grant|company profile|analysts|market demand)\\b" }
   ]
 }

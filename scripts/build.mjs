@@ -5,6 +5,8 @@ import { buildEdition } from './edition.mjs';
 
 const root = new URL('../', import.meta.url), dist = new URL('dist/', root);
 const config = JSON.parse(await readFile(new URL('feeds.json', root), 'utf8'));
+// A feed can be a search instead of a URL: Google News serves any search as RSS.
+for (const f of config.feeds) if (f.search) f.url = `https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=${encodeURIComponent(f.search)}`;
 
 async function get(url, tries = 2) {
   for (let i = 1; ; i++) {

@@ -74,12 +74,18 @@ export function parseFeed(body, feed, now = Date.now()) {
   const doc = xml.parse(body);
   const items = list(doc.rss?.channel?.item ?? doc.feed?.entry ?? doc['rdf:RDF']?.item);
   if (!doc.rss && !doc.feed && !doc['rdf:RDF']) throw new Error('not an RSS or Atom feed');
+  const drop = feed.drop && new RegExp(feed.drop, 'i');
   return items.map((item, rank) => {
-    const url = cleanUrl(link(item), feed.url), title = plain(item.title);
+    const url = cleanUrl(link(item), feed.url);
+    let title = plain(item.title);
+    // Topic searches mix many publishers: "Headline - Publisher", with the publisher named separately.
+    const outlet = feed.search ? plain(item.source) : '';
+    if (outlet && title.endsWith(` - ${outlet}`)) title = title.slice(0, -outlet.length - 3);
+    if (drop?.test(title)) return null;
     const at = Date.parse(text(item.pubDate) || text(item.published) || text(item['dc:date']) || text(item.updated));
     if (!url || !title || !Number.isFinite(at)) return null;
-    let summary = feed.noSummary ? '' : clip(plain(item.description ?? item.summary ?? item['content:encoded'] ?? item.content).replace(/\s*(Continue reading\.*|Read more\.*|\[…\]|\[\.\.\.\])\s*$/i, ''));
+    let summary = feed.noSummary || feed.search ? '' : clip(plain(item.description ?? item.summary ?? item['content:encoded'] ?? item.content).replace(/\s*(Continue reading\.*|Read more\.*|\[…\]|\[\.\.\.\])\s*$/i, ''));
     if (summary === title) summary = '';
-    return { id: idFor(url), title, url, summary, source: feed.source, section: feed.section, at: Math.min(at, now), image: image(item), rank };
+    return { id: idFor(url), title, url, ...(outlet && { outlet: outlet.replace(/^https?:\/\/(www\.)?|\/$/g, '') }), summary, source: feed.source, section: feed.section, at: Math.min(at, now), image: image(item), rank };
   }).filter(Boolean);
 }

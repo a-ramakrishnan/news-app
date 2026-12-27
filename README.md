@@ -1,6 +1,8 @@
 # Halftone
 
-A news reader that runs entirely on GitHub Pages. It gathers headlines from 14 outlets every 30 minutes, groups articles about the same event, and lets you compare how each outlet tells it. No server, API keys, ads or tracking.
+A news reader that runs entirely on GitHub Pages. It gathers headlines from 14 outlets plus topic searches every 30 minutes, groups articles about the same event, and lets you compare how each outlet tells it. No server, API keys, ads or tracking.
+
+Larger screens open on a mindmap of the day, with a classic front page one click away. Phones get a swipeable feed with full-screen section stories.
 
 ## Put it online
 
@@ -12,7 +14,7 @@ On a phone, use "Add to Home Screen" to install it as an app.
 
 ## Change the news
 
-Edit `feeds.json`. Each feed has a source, a section and an RSS or Atom URL. Pushing the change republishes the site. The Publish log lists every feed with its article count, or the reason it failed.
+Edit `feeds.json`. Each feed has a source, a section and either an RSS or Atom `url` or a `search`, which follows a topic or company across all publishers through Google News. `drop` is an optional pattern for headlines to skip. A section can set `maxAgeHours` to keep slower news for longer. Pushing the change republishes the site. The Publish log lists every feed with its article count, or the reason it failed.
 
 ## Work on it locally
 
@@ -27,6 +29,7 @@ Both servers run at http://localhost:4173.
 
 - `.github/workflows/publish.yml` runs on a schedule and on each push.
 - `scripts/` fetches and parses the feeds, groups the stories and writes `dist/data/news.json`.
+- `site/map.js` draws the mindmap; `site/art.js` prints the illustrations for stories without photos.
 - `site/` is plain HTML, CSS and JavaScript with no build step or framework.
 
 If a feed is down, its stories from the previous edition are kept. If every feed fails, nothing is published and the current edition stays online.

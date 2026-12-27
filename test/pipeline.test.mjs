@@ -65,6 +65,18 @@ test('edition removes duplicates and stale items, and ranks wide coverage first'
   assert.equal(e.stories[0].outlets, 2);
 });
 
+test('topic searches name the real publisher and drop ticker pages', () => {
+  const body = rss(['Enzyme plant opens', 'Enzyme Co Stock Forecast'].map((t, i) => `<item><title>${t} - Food &amp;amp; Co</title><link>https://news.test/${i}</link><pubDate>Fri, 02 Jan 2026 10:00:00 GMT</pubDate><description>x</description><source url="https://f.test">Food &amp;amp; Co</source></item>`).join(''));
+  const items = parseFeed(body, { ...feed, search: 'enzymes', drop: 'stock' }, now);
+  assert.deepEqual(items.map(a => [a.title, a.outlet, a.summary]), [['Enzyme plant opens', 'Food & Co', '']]);
+});
+
+test('slower sections keep stories longer', () => {
+  const config = { sections: [{ id: 'slow', maxAgeHours: 336 }], sources: { a: 'A' } };
+  const e = buildEdition({ now, config, articles: [art('Centre opens in Pune', 'a', 200, { section: 'slow' }), art('Old world story', 'a', 200)] });
+  assert.deepEqual(e.stories.map(s => s.section), ['slow']);
+});
+
 test('puzzles rank below news and one outlet cannot fill the top', () => {
   const e = buildEdition({ now, config: { sections: [], sources: { a: 'A', b: 'B' } }, articles: [
     art('Sunday Puzzle: new names', 'a', 1, { rank: 0 }), art('Ministers resign overnight', 'a', 1), art('Harbour reopens', 'a', 1), art('Glacier retreats', 'a', 1), art('Parliament votes', 'b', 2)] });
@@ -76,7 +88,7 @@ test('puzzles rank below news and one outlet cannot fill the top', () => {
 test('feed config is consistent', async () => {
   const c = JSON.parse(await readFile(new URL('../feeds.json', import.meta.url)));
   for (const f of c.feeds) {
-    assert.ok(c.sources[f.source], f.source); assert.ok(c.sections.some(s => s.id === f.section), f.section); assert.match(f.url, /^https:/);
+    assert.ok(c.sources[f.source], f.source); assert.ok(c.sections.some(s => s.id === f.section), f.section); assert.match(f.url ?? 'https:search', /^https:/); assert.ok(f.url || f.search); if (f.drop) new RegExp(f.drop);
   }
   assert.ok(demoEdition(c, now).stories.some(s => s.outlets >= 4));
 });

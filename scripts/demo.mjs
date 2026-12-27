@@ -20,6 +20,13 @@ business|3|post|Central bank interest rates decision: what a spring cut means fo
 business|5|courier|The shipping company that decided to slow down|Cutting speed by a fifth saved more fuel than its new fleet did.
 business|7|review|Why small bakeries are buying their own mills|Flour prices have doubled in three years, and customers can taste the difference.
 business|11|signal|Office landlords try a new pitch: fewer desks, more daylight|
+biotech|5|signal|Enzyme maker cuts the washing cycle to cold water only|The new blend works at 15 degrees and goes on sale in spring.
+biotech|9|post|New enzyme lets washing cycle run on cold water only|Rivals are testing similar blends.
+biotech|14|review|Fermented protein plant doubles capacity before it opens|Demand from bakers and pet food makers outran the plan.
+biotech|30|courier|Farmers trial a microbe that replaces a third of fertiliser|
+capability|4|wire|Capability centres hire more engineers than accountants for the first time|Finance work is still growing, but product teams are growing faster.
+capability|12|herald|Shared services team closes the books in two days|It took eleven days three years ago.
+capability|26|signal|Second-tier cities win a third of new capability centres|Lower attrition matters more than lower rent, managers say.
 technology|0.7|signal|Open-source chip design reaches its first mass-market phone|The handset uses a processor anyone can inspect, modify and manufacture without paying a licence fee.
 technology|1.4|review|First mass-market phone with open-source chip design goes on sale|Early benchmarks put it level with mid-range rivals, with better battery life.
 technology|4|post|A browser that forgets everything by default|Its makers say history should be something you choose to keep.
