@@ -2,6 +2,7 @@ import { art } from './art.js';
 import { mindmap, BRANCH } from './map.js';
 import { topics, places, treemap } from './tags.js';
 import { LAND } from './geo.js';
+import { toolsPage } from './tools.js';
 import { Player, canSpeak } from './player.js';
 
 /* ---------- helpers ---------- */
@@ -135,11 +136,13 @@ function card(s, { kind = '', pic = false, summary = false, level = 'h3', eager 
 // In a grid only real photos get a picture; the rest run as text, as a paper would set them.
 const gridCard = s => { const pic = s.items.some(a => a.image); return card(s, { kind: pic ? '' : 'plain', pic, summary: true }); };
 
-/* ---------- the four interfaces ---------- */
-const VIEWS = [['page', 'Standard'], ['map', 'Mindmap'], ['tags', 'Tag map'], ['play', 'Player']];
+/* ---------- the interfaces ---------- */
+const VIEWS = [['page', 'Standard'], ['map', 'Mindmap'], ['tags', 'Tag map'], ['play', 'Player'], ['tools', 'Tools']];
 const view = () => VIEWS.some(([v]) => v === store.prefs.view) ? store.prefs.view : 'page';
 function setView(v) {
   const was = view();
+  // Choosing Tools again, while already there, goes back to the list of tools.
+  if (v === 'tools' && was === 'tools' && route().page === 'front') store.prefs.tool = '';
   store.prefs.view = v; persist(); focus = null;
   const { page } = route();
   // Sections, sources and saved stories carry over between standard and player; the maps show everything.
@@ -442,11 +445,11 @@ function render(top = true) {
   const r = route();
   stories = visible();
   const small = phone.matches, now = view(), front1 = r.page === 'front' && stories.length > 0;
-  const mapped = front1 && now === 'map', listening = now === 'play' && r.page !== 'about' && r.page !== 'sources' && stories.length > 0;
-  document.body.classList.toggle('mapped', mapped); document.body.classList.toggle('listening', listening);
+  const tooled = front1 && now === 'tools', mapped = front1 && now === 'map', listening = now === 'play' && r.page !== 'about' && r.page !== 'sources' && stories.length > 0;
+  document.body.classList.toggle('mapped', mapped); document.body.classList.toggle('tooled', tooled); document.body.classList.toggle('listening', listening);
   document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', String(b.value === now && r.page !== 'about')));
   const mine = r.page === 'section' ? stories.filter(s => s.section === r.arg) : stories;
-  const shell = r.page === 'about' ? about() : r.page === 'sources' ? sourcesPage() : r.page === 'source' && !listening ? sourcePage(r.arg) : listening ? [playPage(r)] : front1 && now === 'tags' ? [tagPage()] : mapped ? [mapPage()] : small && r.page !== 'saved' && mine.length ? [r.page === 'section' ? h('h1', { class: 'feedname' }, sectionName(r.arg)) : tray(), feed(mine)]
+  const shell = r.page === 'about' ? about() : r.page === 'sources' ? sourcesPage() : r.page === 'source' && !listening ? sourcePage(r.arg) : listening ? [playPage(r)] : front1 && now === 'tags' ? [tagPage()] : tooled ? [toolsPage(toolkit)] : mapped ? [mapPage()] : small && r.page !== 'saved' && mine.length ? [r.page === 'section' ? h('h1', { class: 'feedname' }, sectionName(r.arg)) : tray(), feed(mine)]
     : r.page === 'section' ? section(r.arg) : r.page === 'saved' ? saved() : stories.length ? front() : [h('div', { class: 'inner empty' }, h('h1', null, 'No stories to show'), h('p', null, 'Every outlet is turned off.'), h('button', { class: 'solid', onclick: openSettings }, 'Open settings'))];
   $('#main').replaceChildren(...[data.sample && h('p', { class: 'notice' }, 'These are invented sample stories. Run the publish workflow to load real news.'), ...shell].flat(9).filter(Boolean));
   $('#nav').replaceChildren(...[{ id: '', name: 'Today' }, ...data.sections].map(s => h('a', { href: s.id ? `#/section/${s.id}` : '#/', 'aria-current': (s.id ? r.arg === s.id : r.page === 'front') ? 'page' : null }, s.name)));
@@ -460,6 +463,8 @@ function render(top = true) {
   drawPlayer();
   if (top) { scrollTo(0, 0); const cur = $('#nav [aria-current]'), nav = $('#nav'); if (cur) nav.scrollLeft = cur.offsetLeft - nav.clientWidth / 2 + cur.offsetWidth / 2; }
 }
+
+const toolkit = { h, store, persist, plural, when, safe, lead, outletName, sectionName, isRead, markRead, openCoverage, again: () => render(false), get stories() { return stories; }, get now() { return data.generatedAt; }, get sources() { return data.sources; } };
 
 /* ---------- dialogs: the back button closes them ---------- */
 function open(dlg) {
@@ -558,7 +563,7 @@ function openSettings() {
       } }));
     })),
     h('button', { class: 'line', id: 'add-source', onclick: openAddSource }, 'Add a source'),
-    h('fieldset', null, h('legend', null, 'Keyboard'), h('dl', null, [['/', 'Search'], ['c', 'Catch up'], ['1–4', 'Switch interface'], ['j  k', 'Next, previous story'], ['s', 'Save the focused story'], ['Esc', 'Close']].map(([k, v]) => h('div', null, h('dt', null, h('kbd', null, k)), h('dd', null, v))))),
+    h('fieldset', null, h('legend', null, 'Keyboard'), h('dl', null, [['/', 'Search'], ['c', 'Catch up'], ['1–5', 'Switch interface'], ['j  k', 'Next, previous story'], ['s', 'Save the focused story'], ['Esc', 'Close']].map(([k, v]) => h('div', null, h('dt', null, h('kbd', null, k)), h('dd', null, v))))),
     h('a', { class: 'line', href: '#/about', 'data-close': true }, 'About and disclaimer'),
     h('button', { class: 'line', onclick: () => { read.clear(); store.read = []; persist(); render(false); toast('Reading history cleared'); } }, 'Clear reading history')));
   open($('#settings'));

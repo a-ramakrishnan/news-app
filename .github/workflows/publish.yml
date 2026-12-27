@@ -34,8 +34,16 @@ jobs:
       - run: npm test
       - id: pages
         uses: actions/configure-pages@v6
+      # Thread's history of long-running stories. A cache entry can't be changed, so each run
+      # saves its own copy and the next run picks up the newest.
+      - uses: actions/cache@v6
+        with:
+          path: threads-archive.json
+          key: threads-${{ github.run_id }}
+          restore-keys: threads-
       - run: npm run build
         env:
+          ARCHIVE_FILE: threads-archive.json
           PREVIOUS_URL: ${{ steps.pages.outputs.base_url }}/data/news.json
       - uses: actions/upload-pages-artifact@v5
         with:

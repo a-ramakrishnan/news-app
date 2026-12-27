@@ -6,14 +6,20 @@
 
 A news reader that runs entirely on GitHub Pages. It gathers headlines from international and Indian outlets plus topic searches every 30 minutes, groups articles about the same event, and lets you compare how each outlet tells it. No server, API keys, ads or tracking.
 
-## Four interfaces
+## Interfaces
 
-Switch at the top of the page or with keys 1 to 4. The last one you used opens next time.
+Switch at the top of the page or with keys 1 to 5. The last one you used opens next time.
 
 1. **Standard**: a front page with sections. On phones it is a swipeable feed with full-screen section stories.
 2. **Mindmap**: today in the middle, sections as branches, stories as leaves.
 3. **Tag map**: where coverage is concentrated, by topic or on a world map.
 4. **Player**: sections as playlists, read aloud by your browser's own voice.
+5. **Tools**: five more ways to read the same news.
+   - **Minutes**: pick 2, 5, 10 or 20 minutes and get stories that fit. Times are estimates, because feeds don't say how long an article is.
+   - **Weight**: a front page whose blocks resize by press coverage, closeness to India or pace.
+   - **Dial**: the last 24 hours as a clock, with an arc from each story's first article to its latest.
+   - **Agree**: which names, places and figures each outlet mentions, and where figures differ. It compares headlines and summaries only and uses no AI.
+   - **Thread**: a story's developments over days, folding away what you've read. History builds up from the day this was added and is kept for 45 days after a story's last update.
 
 Browse by source to read one outlet at a time: use the link at the top, or select an outlet's name on any story.
 

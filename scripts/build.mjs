@@ -3,6 +3,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { get } from './fetch.mjs';
 import { parseFeed } from './parse.mjs';
 import { buildEdition } from './edition.mjs';
+import { growThreads, mergeThreads } from '../site/threads.js';
 
 const root = new URL('../', import.meta.url), dist = new URL('dist/', root);
 const config = JSON.parse(await readFile(new URL('feeds.json', root), 'utf8'));
@@ -33,12 +34,25 @@ async function collect() {
   };
 }
 
+/** Long-running stories so far: the copy kept between runs, plus the one online, in case either is missing. */
+async function archive() {
+  let kept = [], online = [];
+  if (process.env.ARCHIVE_FILE) { try { kept = JSON.parse(await readFile(process.env.ARCHIVE_FILE, 'utf8')).threads; } catch { /* first run, or the copy expired */ } }
+  if (process.env.PREVIOUS_URL) { try { online = JSON.parse(await get(process.env.PREVIOUS_URL.replace('news.json', 'threads.json'))).threads; } catch (e) { console.log(`No archive online (${e.message})`); } }
+  console.log(`Archive: ${kept.length} threads kept, ${online.length} online`);
+  return mergeThreads(kept, online);
+}
+
 let edition;
 if (process.argv.includes('--demo')) edition = (await import('./demo.mjs')).demoEdition(config);
 else edition = buildEdition({ ...(await collect()), config });
+
+const threads = JSON.stringify({ updatedAt: edition.generatedAt, threads: growThreads(process.argv.includes('--demo') ? [] : await archive(), edition.stories, edition.generatedAt) });
+if (process.env.ARCHIVE_FILE) await writeFile(process.env.ARCHIVE_FILE, threads);
 
 await rm(dist, { recursive: true, force: true });
 await cp(new URL('site/', root), dist, { recursive: true });
 await mkdir(new URL('data/', dist), { recursive: true });
 await writeFile(new URL('data/news.json', dist), JSON.stringify(edition));
+await writeFile(new URL('data/threads.json', dist), threads);
 console.log(`\n${edition.stories.length} stories, ${edition.stories.filter(s => s.outlets > 1).length} covered by more than one outlet`);
